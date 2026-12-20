@@ -397,46 +397,78 @@
       to { transform: scale(1.06); }
     }
 
-    .dpad {
+    /* Dairəvi Analog Joystik Konsol */
+    .analog-joy {
       position: absolute;
       right: max(18px, env(safe-area-inset-right));
       bottom: max(18px, env(safe-area-inset-bottom));
-      width: 136px;
-      height: 136px;
+      width: 146px;
+      height: 146px;
       border-radius: 50%;
-      background: rgba(18, 22, 32, 0.88);
-      border: 2px solid rgba(255, 255, 255, 0.22);
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      padding: 10px;
-      z-index: 20;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.68) 0%, rgba(15, 23, 42, 0.92) 68%, rgba(2, 6, 23, 0.98) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 12px 30px rgba(0, 0, 0, 0.58),
+        inset 0 0 24px rgba(0, 0, 0, 0.75);
+      z-index: 25;
       touch-action: none;
     }
 
-    .dpad button {
-      background: transparent;
-      border: none;
-      color: #cbd5e1;
-      font-size: 18px;
-      font-weight: 900;
-      cursor: pointer;
-      border-radius: 8px;
-      touch-action: none;
-    }
-
-    .dpad button:active,
-    .dpad button.pressed {
-      background: rgba(250, 204, 21, 0.3);
-      color: #facc15;
-    }
-
-    .dpad-center {
-      width: 18px;
-      height: 18px;
-      margin: auto;
+    .analog-joy::before {
+      content: "";
+      position: absolute;
+      inset: 14px;
       border-radius: 50%;
-      background: #475569;
+      border: 1.5px dashed rgba(250, 204, 21, 0.34);
+      pointer-events: none;
+    }
+
+    .analog-ring-marks {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      color: rgba(226, 232, 240, 0.55);
+      font-family: "Orbitron", sans-serif;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .analog-ring-marks span {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
+
+    .analog-ring-marks .m-n { top: 9px; left: 50%; }
+    .analog-ring-marks .m-s { bottom: 2px; left: 50%; }
+    .analog-ring-marks .m-w { top: 50%; left: 10px; }
+    .analog-ring-marks .m-e { top: 50%; right: 4px; }
+
+    .analog-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 58px;
+      height: 58px;
+      margin-left: -29px;
+      margin-top: -29px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 28%, #fde047 0%, #f59e0b 48%, #b45309 100%);
+      border: 2.5px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        0 6px 18px rgba(0, 0, 0, 0.65),
+        0 0 18px rgba(245, 158, 11, 0.45);
+      transform: translate3d(0px, 0px, 0);
+      transition: transform 0.08s ease-out, box-shadow 0.12s ease;
+      pointer-events: none;
+    }
+
+    .analog-joy.active .analog-knob {
+      transition: none;
+      box-shadow:
+        0 6px 22px rgba(0, 0, 0, 0.75),
+        0 0 26px rgba(250, 204, 21, 0.85);
     }
 
     .modal-backdrop {
@@ -675,14 +707,14 @@
       }
 
       .out-of-fuel-alert {
-        bottom: 172px;
+        bottom: 176px;
         font-size: 11.5px;
         padding: 9px 14px;
       }
 
-      .dpad {
-        width: 146px;
-        height: 146px;
+      .analog-joy {
+        width: 152px;
+        height: 152px;
       }
 
       .car-card {
@@ -698,6 +730,7 @@
 
     <div class="brand-badge">
       <h1>ƏLİ ƏSGƏROV/İSHAQ ƏHMƏD</h1>
+      <span>ELTESGER.COM</span>
     </div>
 
     <div class="hud-right">
@@ -746,16 +779,14 @@
 
     <button id="mobileFuelBtn" class="mobile-fuel-btn" type="button">⛽ YANACAQ [F]</button>
 
-    <div class="dpad" aria-label="İdarəetmə">
-      <div></div>
-      <button data-key="ArrowUp" type="button">▲</button>
-      <div></div>
-      <button data-key="ArrowLeft" type="button">◀</button>
-      <div class="dpad-center"></div>
-      <button data-key="ArrowRight" type="button">▶</button>
-      <div></div>
-      <button data-key="ArrowDown" type="button">▼</button>
-      <div></div>
+    <div id="analogJoy" class="analog-joy" aria-label="Dairəvi İdarəetmə Konsolu">
+      <div class="analog-ring-marks">
+        <span class="m-n">▲</span>
+        <span class="m-e">▶</span>
+        <span class="m-s">▼</span>
+        <span class="m-w">◀</span>
+      </div>
+      <div id="analogKnob" class="analog-knob"></div>
     </div>
   </div>
 
@@ -986,6 +1017,7 @@
       hitCooldown: 0,
       saveTick: 0,
       keys: {},
+      joy: { x: 0, y: 0, active: false, pointerId: null },
       confetti: [],
       tireMarks: [],
       player: { x: 928, y: 650, vx: 0, vy: 0, angle: -Math.PI / 2, prevLeft: null, prevRight: null },
@@ -1019,6 +1051,8 @@
     const fuelLabel = document.getElementById("fuelLabel");
     const fuelHint = document.getElementById("fuelHint");
     const mobileFuelBtn = document.getElementById("mobileFuelBtn");
+    const analogJoy = document.getElementById("analogJoy");
+    const analogKnob = document.getElementById("analogKnob");
     const wantedRow = document.getElementById("wantedRow");
     const policeStatus = document.getElementById("policeStatus");
     const missionStep = document.getElementById("missionStep");
@@ -1095,7 +1129,6 @@
           if (typeof data.player.angle === "number") state.player.angle = data.player.angle;
         }
 
-        // Oyuna girəndə (tab bağlanıb açılsa belə) polislər təqibə başlamasın, amma bu qərar yaddaşda saxlansın
         state.policeChaseClearedOnEntry = true;
         state.wantedLevel = 0;
         state.carTierWanted = 0;
@@ -1564,23 +1597,68 @@
     });
     window.addEventListener("keyup", (e) => (state.keys[e.key] = false));
 
-    document.querySelectorAll(".dpad button[data-key]").forEach((btn) => {
-      const k = btn.dataset.key;
-      const setPress = (on) => {
-        state.keys[k] = on;
-        btn.classList.toggle("pressed", on);
-      };
-      btn.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        if (btn.setPointerCapture) {
-          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
-        }
-        setPress(true);
-      });
-      btn.addEventListener("pointerup", () => setPress(false));
-      btn.addEventListener("pointercancel", () => setPress(false));
-      btn.addEventListener("lostpointercapture", () => setPress(false));
+    // Dairəvi Analog Joystik hadisələri
+    function resetJoystick() {
+      state.joy.active = false;
+      state.joy.pointerId = null;
+      state.joy.x = 0;
+      state.joy.y = 0;
+      analogJoy.classList.remove("active");
+      analogKnob.style.transform = "translate3d(0px, 0px, 0)";
+    }
+
+    function updateJoystickFromClient(clientX, clientY) {
+      const rect = analogJoy.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxRadius = Math.max(24, rect.width / 2 - 28);
+
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > maxRadius) {
+        dx = (dx / dist) * maxRadius;
+        dy = (dy / dist) * maxRadius;
+      }
+
+      const normDist = dist / maxRadius;
+      if (normDist < 0.12) {
+        state.joy.x = 0;
+        state.joy.y = 0;
+        analogKnob.style.transform = "translate3d(0px, 0px, 0)";
+        return;
+      }
+
+      const clampedMag = Math.min(1, normDist);
+      const angle = Math.atan2(dy, dx);
+      state.joy.x = Math.cos(angle) * clampedMag;
+      state.joy.y = Math.sin(angle) * clampedMag;
+      analogKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    }
+
+    analogJoy.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      state.joy.active = true;
+      state.joy.pointerId = e.pointerId;
+      analogJoy.classList.add("active");
+      if (analogJoy.setPointerCapture) {
+        try { analogJoy.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      updateJoystickFromClient(e.clientX, e.clientY);
     });
+
+    analogJoy.addEventListener("pointermove", (e) => {
+      if (!state.joy.active || e.pointerId !== state.joy.pointerId) return;
+      e.preventDefault();
+      updateJoystickFromClient(e.clientX, e.clientY);
+    });
+
+    analogJoy.addEventListener("pointerup", (e) => {
+      if (e.pointerId === state.joy.pointerId) resetJoystick();
+    });
+    analogJoy.addEventListener("pointercancel", resetJoystick);
+    analogJoy.addEventListener("lostpointercapture", resetJoystick);
 
     function openHospital(reasonText) {
       if (hospitalModal.classList.contains("open")) return;
@@ -1681,20 +1759,29 @@
 
       let dirX = (right ? 1 : 0) - (left ? 1 : 0);
       let dirY = (down ? 1 : 0) - (up ? 1 : 0);
+      let inputMag = dirX !== 0 || dirY !== 0 ? 1 : 0;
+
+      if (state.joy.active && (Math.abs(state.joy.x) > 0.01 || Math.abs(state.joy.y) > 0.01)) {
+        dirX = state.joy.x;
+        dirY = state.joy.y;
+        inputMag = Math.min(1, Math.hypot(dirX, dirY));
+      }
 
       const prevAngle = p.angle;
       const hasFuel = state.fuel > 0;
-      if ((dirX !== 0 || dirY !== 0) && hasFuel) {
-        const len = Math.hypot(dirX, dirY);
-        const targetVx = (dirX / len) * car.maxSpeed;
-        const targetVy = (dirY / len) * car.maxSpeed;
-        const accelFactor = 1 - Math.pow(1 - 0.2, dt);
+      if (inputMag > 0.05 && hasFuel) {
+        const len = Math.hypot(dirX, dirY) || 1;
+        const nx = dirX / len;
+        const ny = dirY / len;
+        const targetVx = nx * car.maxSpeed * inputMag;
+        const targetVy = ny * car.maxSpeed * inputMag;
+        const accelFactor = 1 - Math.pow(1 - 0.22, dt);
         p.vx += (targetVx - p.vx) * accelFactor;
         p.vy += (targetVy - p.vy) * accelFactor;
 
-        const desiredAngle = Math.atan2(dirY, dirX);
+        const desiredAngle = Math.atan2(ny, nx);
         const diff = normalizeAngle(desiredAngle - p.angle);
-        const turnFactor = 1 - Math.pow(1 - 0.22, dt);
+        const turnFactor = 1 - Math.pow(1 - 0.26, dt);
         p.angle = normalizeAngle(p.angle + diff * turnFactor);
       } else {
         const damping = Math.pow(0.88, dt);
